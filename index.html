@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Website Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* CRITICAL FIX 3: Mobile View (100dvh) */
+        body {
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background-color: #1e1e2e;
+            color: #cdd6f4;
+            margin: 0;
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        /* Custom scrollbar for a cleaner look */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #45475a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #585b70; }
+
+        .loader {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top: 3px solid #89b4fa;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div class="flex flex-1 overflow-hidden w-full h-full">
+        
+        <aside class="w-64 bg-[#181825] border-r border-[#313244] flex flex-col flex-shrink-0 hidden md:flex z-10">
+            <div class="p-4 border-b border-[#313244]">
+                <button onclick="createNewProject()" class="w-full bg-[#89b4fa] hover:bg-[#b4befe] text-[#11111b] font-bold py-2 px-4 rounded transition-colors flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    New Project
+                </button>
+            </div>
+
+            <div id="project-list" class="flex-1 overflow-y-auto p-2 space-y-1">
+                </div>
+
+            <div class="p-4 border-t border-[#313244]">
+                <button onclick="toggleSettings()" class="flex items-center gap-3 text-[#a6adc8] hover:text-[#cdd6f4] transition-colors w-full p-2 rounded hover:bg-[#313244]">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    Settings
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col bg-[#1e1e2e] relative min-w-0">
+            <header class="h-14 border-b border-[#313244] flex items-center justify-between px-4 flex-shrink-0 bg-[#181825]">
+                <div class="flex items-center gap-2">
+                    <div class="w-3 h-3 rounded-full bg-[#f38ba8]"></div>
+                    <div class="w-3 h-3 rounded-full bg-[#f9e2af]"></div>
+                    <div class="w-3 h-3 rounded-full bg-[#a6e3a1]"></div>
+                    <button class="ml-4 md:hidden text-[#a6adc8]" onclick="document.querySelector('aside').classList.toggle('hidden')">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    </button>
+                </div>
+                
+                <div class="flex bg-[#11111b] rounded-lg p-1">
+                    <button id="btn-preview" onclick="setViewMode('preview')" class="px-4 py-1 text-sm rounded-md bg-[#313244] text-white transition-colors">Preview</button>
+                    <button id="btn-code" onclick="setViewMode('code')" class="px-4 py-1 text-sm rounded-md text-[#a6adc8] hover:text-white transition-colors">Code</button>
+                </div>
+
+                <button onclick="downloadCode()" class="text-[#a6adc8] hover:text-[#a6e3a1] transition-colors" title="Download index.html">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                </button>
+            </header>
+
+            <div class="flex-1 relative overflow-hidden bg-white">
+                <iframe id="preview-frame" class="w-full h-full border-0 absolute inset-0 bg-white" sandbox="allow-scripts"></iframe>
+                <div id="code-view" class="w-full h-full absolute inset-0 bg-[#1e1e2e] hidden overflow-auto p-4">
+                    <pre><code id="code-display" class="text-[#cdd6f4] text-sm font-mono whitespace-pre-wrap"></code></pre>
+                </div>
+            </div>
+
+            <footer class="p-4 bg-[#181825] border-t border-[#313244] flex-shrink-0">
+                <div class="relative max-w-4xl mx-auto flex gap-2 items-end">
+                    <textarea id="prompt-input" rows="2" placeholder="Describe the website you want to build..." 
+                        class="w-full bg-[#313244] text-white border border-[#45475a] rounded-lg p-3 pr-12 focus:outline-none focus:border-[#89b4fa] resize-none"
+                        onkeydown="if(event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); generateCode(); }"></textarea>
+                    
+                    <button onclick="generateCode()" id="send-btn" class="absolute right-3 bottom-3 text-[#89b4fa] hover:text-[#b4befe] transition-colors p-2">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                    </button>
+                    <div id="loading-spinner" class="absolute right-5 bottom-5 loader"></div>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <div id="settings-modal" class="fixed inset-0 bg-black bg-opacity-60 hidden items-center justify-center z-50 flex">
+        <div class="bg-[#1e1e2e] border border-[#313244] rounded-xl shadow-2xl p-6 w-full max-w-md">
+            <h2 class="text-xl font-bold mb-4 text-[#cdd6f4]">Settings</h2>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-[#a6adc8] mb-1">API URL</label>
+                    <input type="text" id="setting-url" class="w-full bg-[#11111b] border border-[#313244] rounded p-2 text-white outline-none focus:border-[#89b4fa]">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-[#a6adc8] mb-1">API Key</label>
+                    <input type="password" id="setting-key" class="w-full bg-[#11111b] border border-[#313244] rounded p-2 text-white outline-none focus:border-[#89b4fa]">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-[#a6adc8] mb-1">Model ID</label>
+                    <input type="text" id="setting-model" class="w-full bg-[#11111b] border border-[#313244] rounded p-2 text-white outline-none focus:border-[#89b4fa]">
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-end gap-3">
+                <button onclick="toggleSettings()" class="px-4 py-2 rounded bg-[#313244] text-white hover:bg-[#45475a] transition-colors">Cancel</button>
+                <button onclick="saveSettings()" class="px-4 py-2 rounded bg-[#89b4fa] text-[#11111b] font-bold hover:bg-[#b4befe] transition-colors">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- SYSTEM LOGIC & CONSTANTS ---
+        const SYSTEM_PROMPT = "You are an expert web developer. Output ONLY raw HTML code representing a full single-file website (HTML/CSS/JS). No markdown blocks like ```html. No explanations. Respond directly with the HTML string starting with <!DOCTYPE html>.";
+        
+        // CRITICAL FIX 1: Force OpenRouter Endpoint defaults
+        const DEFAULT_SETTINGS = {
+            apiUrl: "[https://openrouter.ai/api/v1/chat/completions](https://openrouter.ai/api/v1/chat/completions)",
+            apiKey: "",
+            modelId: "deepseek/deepseek-r1:free"
+        };
+
+        // --- STATE MANAGEMENT ---
+        let settings = { ...DEFAULT_SETTINGS };
+        let projects = [];
+        let currentProjectId = null;
+        let viewMode = 'preview';
+
+        // --- INITIALIZATION ---
+        function init() {
+            loadState();
+            if (projects.length === 0) createNewProject();
+            renderSidebar();
+            renderCurrentProject();
+            setupSettingsModal();
+        }
+
+        function loadState() {
+            const storedSettings = localStorage.getItem('aiBuilderSettings');
+            if (storedSettings) settings = { ...DEFAULT_SETTINGS, ...JSON.parse(storedSettings) };
+            
+            const storedProjects = localStorage.getItem('aiBuilderProjects');
+            if (storedProjects) projects = JSON.parse(storedProjects);
+            
+            const storedCurrent = localStorage.getItem('aiBuilderCurrentId');
+            if (storedCurrent && projects.find(p => p.id === storedCurrent)) {
+                currentProjectId = storedCurrent;
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem('aiBuilderSettings', JSON.stringify(settings));
+            localStorage.setItem('aiBuilderProjects', JSON.stringify(projects));
+            if (currentProjectId) localStorage.setItem('aiBuilderCurrentId', currentProjectId);
+        }
+
+        // --- PROJECT MANAGEMENT ---
+        function createNewProject() {
+            const newProject = {
+                id: Date.now().toString(),
+                name: "Untitled Project " + (projects.length + 1),
+                code: "<!DOCTYPE html>\n<html>\n<head><title>New Site</title></head>\n<body style='font-family: sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0;'>\n  <h1>Describe what you want to build below!</h1>\n</body>\n</html>",
+                history: []
+            };
+            projects.unshift(newProject);
+            currentProjectId = newProject.id;
+            saveState();
+            renderSidebar();
+            renderCurrentProject();
+            document.getElementById('prompt-input').value = "";
+        }
+
+        function switchProject(id) {
+            currentProjectId = id;
+            saveState();
+            renderSidebar();
+            renderCurrentProject();
+        }
+
+        function getCurrentProject() {
+            return projects.find(p => p.id === currentProjectId);
+        }
+
+        // --- UI RENDERING ---
+        function renderSidebar() {
+            const list = document.getElementById('project-list');
+            list.innerHTML = projects.map(p => `
+                <button onclick="switchProject('${p.id}')" 
+                    class="w-full text-left p-3 rounded-lg text-sm truncate transition-colors ${p.id === currentProjectId ? 'bg-[#313244] text-white font-medium' : 'text-[#a6adc8] hover:bg-[#313244] hover:text-white'}">
+                    ${p.name}
+                </button>
+            `).join('');
+        }
+
+        function renderCurrentProject() {
+            const project = getCurrentProject();
+            if (!project) return;
+            
+            document.getElementById('preview-frame').srcdoc = project.code;
+            
+            // Encode HTML for safe display in code view
+            const safeCode = project.code.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            document.getElementById('code-display').innerHTML = safeCode;
+        }
+
+        function setViewMode(mode) {
+            viewMode = mode;
+            const btnPreview = document.getElementById('btn-preview');
+            const btnCode = document.getElementById('btn-code');
+            const previewFrame = document.getElementById('preview-frame');
+            const codeView = document.getElementById('code-view');
+
+            if (mode === 'preview') {
+                btnPreview.className = "px-4 py-1 text-sm rounded-md bg-[#313244] text-white transition-colors";
+                btnCode.className = "px-4 py-1 text-sm rounded-md text-[#a6adc8] hover:text-white transition-colors";
+                previewFrame.classList.remove('hidden');
+                codeView.classList.add('hidden');
+            } else {
+                btnCode.className = "px-4 py-1 text-sm rounded-md bg-[#313244] text-white transition-colors";
+                btnPreview.className = "px-4 py-1 text-sm rounded-md text-[#a6adc8] hover:text-white transition-colors";
+                codeView.classList.remove('hidden');
+                previewFrame.classList.add('hidden');
+            }
+        }
+
+        // --- SETTINGS MODAL ---
+        const settingsModal = document.getElementById('settings-modal');
+        function setupSettingsModal() {
+            document.getElementById('setting-url').value = settings.apiUrl;
+            document.getElementById('setting-key').value = settings.apiKey;
+            document.getElementById('setting-model').value = settings.modelId;
+        }
+
+        function toggleSettings() {
+            setupSettingsModal();
+            settingsModal.classList.toggle('hidden');
+        }
+
+        function saveSettings() {
+            settings.apiUrl = document.getElementById('setting-url').value.trim() || DEFAULT_SETTINGS.apiUrl;
+            settings.apiKey = document.getElementById('setting-key').value.trim();
+            settings.modelId = document.getElementById('setting-model').value.trim() || DEFAULT_SETTINGS.modelId;
+            saveState();
+            toggleSettings();
+        }
+
+        // --- UTILS ---
+        function setLoading(isLoading) {
+            document.getElementById('send-btn').style.display = isLoading ? 'none' : 'block';
+            document.getElementById('loading-spinner').style.display = isLoading ? 'block' : 'none';
+            document.getElementById('prompt-input').disabled = isLoading;
+        }
+
+        function downloadCode() {
+            const project = getCurrentProject();
+            if (!project) return;
+            const blob = new Blob([project.code], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${project.name.replace(/\s+/g, '_').toLowerCase()}.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // --- API GENERATION LOGIC ---
+        async function generateCode() {
+            const inputEl = document.getElementById('prompt-input');
+            const prompt = inputEl.value.trim();
+            if (!prompt) return;
+
+            if (!settings.apiKey) {
+                alert("Please configure your API key in Settings first.");
+                toggleSettings();
+                return;
+            }
+
+            const project = getCurrentProject();
+            setLoading(true);
+
+            // Construct payload
+            const messages = [
+                { role: "system", content: SYSTEM_PROMPT },
+                ...project.history,
+                { role: "user", content: prompt }
+            ];
+
+            try {
+                const response = await fetch(settings.apiUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${settings.apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: settings.modelId,
+                        messages: messages
+                    })
+                });
+
+                // CRITICAL FIX 2: Anti-Crash JSON Logic
+                const text = await response.text();
+                if (!response.ok) {
+                    alert("API Error: " + text);
+                    setLoading(false);
+                    return; // STOP execution
+                }
+                
+                // Only parse after knowing it's OK
+                const data = JSON.parse(text);
+
+                if (data.choices && data.choices[0] && data.choices[0].message) {
+                    let newCode = data.choices[0].message.content;
+                    
+                    // Strip out <think> tags from DeepSeek R1 models to avoid breaking output
+                    newCode = newCode.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+                    // Strip out markdown code block syntax if model ignored system prompt
+                    newCode = newCode.replace(/^```html/i, '').replace(/^```/i, '').replace(/```$/g, '').trim();
+
+                    // Update project
+                    project.code = newCode;
+                    // Auto-update name based on first prompt if it's default
+                    if (project.history.length === 0) {
+                        project.name = prompt.substring(0, 25) + (prompt.length > 25 ? "..." : "");
+                    }
+
+                    // Save history context
+                    project.history.push({ role: "user", content: prompt });
+                    project.history.push({ role: "assistant", content: newCode });
+
+                    saveState();
+                    renderCurrentProject();
+                    renderSidebar();
+                    inputEl.value = "";
+                } else {
+                    alert("Unexpected API Response format:\n" + JSON.stringify(data));
+                }
+
+            } catch (err) {
+                alert("Network or Parsing Error: " + err.message);
+            } finally {
+                setLoading(false);
+                inputEl.focus();
+            }
+        }
+
+        // Start App
+        init();
+    </script>
+</body>
+</html>
